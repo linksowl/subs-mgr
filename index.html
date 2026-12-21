@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Subscription Manager</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <section id="auth-panel" class="card">
+  <h2>Sign In to Sync Subscriptions</h2>
+  <p id="auth-status" class="muted">Sign in with your Supabase email and password.</p>
+  <form id="auth-form">
+    <label>Email <input id="auth-email" type="email" required autocomplete="email"></label>
+    <label>Password <input id="auth-password" type="password" required autocomplete="current-password"></label>
+    <button type="submit" id="auth-signin-btn">Sign In</button>
+    <button type="button" id="auth-signup-btn" class="secondary">Create Account</button>
+  </form>
+  </section>
+
+  <div id="app-shell" class="hidden">
+    <div class="auth-bar">
+      <span id="user-email-label"></span>
+      <button type="button" id="migrate-local-btn" class="secondary">Sync Local Data to Cloud</button>
+      <button type="button" id="sign-out-btn" class="secondary">Sign Out</button>
+    </div>
+    <!-- Move your existing <main> contents here -->
+  </div>
+  <main class="container">
+    <header class="top-header">
+      <div>
+        <h1>Personal Subscription Manager</h1>
+        <p class="subtitle">Local browser storage • No sign-in required</p>
+      </div>
+      <div class="button-row compact">
+        <button id="export-btn" type="button" class="secondary">Export Backup</button>
+        <label class="file-btn secondary">
+          Import Backup
+          <input id="import-input" type="file" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <p id="status-msg" class="status" aria-live="polite"></p>
+
+    <!-- Upcoming Charges -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Upcoming Charges</h2>
+        <span id="upcoming-as-of" class="sub-meta"></span>
+      </div>
+
+      <div class="upcoming-grid">
+        <div class="window-box">
+          <div class="window-header">
+            <h3>Next 7 Days</h3>
+            <strong id="total-7-days">$0.00</strong>
+          </div>
+          <div id="upcoming-7-list" class="upcoming-list"></div>
+        </div>
+
+        <div class="window-box">
+          <div class="window-header">
+            <h3>Next 30 Days</h3>
+            <strong id="total-30-days">$0.00</strong>
+          </div>
+          <div id="upcoming-30-list" class="upcoming-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Add / Edit Subscription Form -->
+    <section class="card">
+      <div class="card-header">
+        <h2 id="form-title">Add Subscription</h2>
+        <button id="cancel-edit-btn" type="button" class="ghost hidden">Cancel Edit</button>
+      </div>
+
+      <form id="sub-form" class="sub-form">
+        <input type="hidden" id="sub-id" />
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Name *</span>
+            <input id="sub-name" type="text" required placeholder="e.g., Pet Food or Multivitamins" />
+          </label>
+
+          <label class="field">
+            <span>Cost per order / cycle ($) *</span>
+            <input id="sub-cost" type="number" step="0.01" min="0" required placeholder="20.00" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Category *</span>
+            <select id="sub-category" required></select>
+          </label>
+
+          <label class="field">
+            <span>Subcategory *</span>
+            <select id="sub-subcategory" required></select>
+          </label>
+        </div>
+
+        <div class="grid-3">
+          <label class="field">
+            <span>Repeat every N months *</span>
+            <input id="sub-n-months" type="number" min="1" max="60" value="1" required />
+            <small class="sub-meta">1 = monthly, 3 = quarterly, 12 = yearly</small>
+          </label>
+
+          <label class="field">
+            <span>Status *</span>
+            <select id="sub-status" required>
+              <option value="active" selected>Active</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Order / start date *</span>
+            <input id="sub-start-date" type="date" required />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label id="next-charge-wrap" class="field">
+            <span>Next charge date *</span>
+            <input id="sub-next-charge" type="date" />
+          </label>
+
+          <label id="end-date-wrap" class="field hidden">
+            <span>End / cancellation date</span>
+            <input id="sub-end-date" type="date" />
+          </label>
+        </div>
+
+        <div class="checks-row">
+          <label class="check-item">
+            <input id="sub-auto-renew" type="checkbox" checked />
+            <span>Auto-renew</span>
+          </label>
+
+          <label class="check-item">
+            <input id="sub-free-trial" type="checkbox" />
+            <span>Free trial</span>
+          </label>
+
+          <label id="trial-end-wrap" class="field inline-field hidden">
+            <span>Trial end date</span>
+            <input id="sub-trial-end" type="date" />
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>Account email (optional)</span>
+            <input id="sub-email" type="email" placeholder="name@example.com" />
+          </label>
+
+          <label class="field">
+            <span>Payment label (optional, no full card #)</span>
+            <input id="sub-payment-label" type="text" placeholder="e.g., Visa ending 1234" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Notes (optional)</span>
+          <textarea id="sub-notes" rows="2" placeholder="Cancelled right away to avoid autoship; reorder as needed."></textarea>
+        </label>
+
+        <div class="button-row">
+          <button id="save-sub-btn" type="submit">Save Subscription</button>
+          <button id="reset-form-btn" type="reset" class="secondary">Clear Form</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Subscription List -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Subscriptions (<span id="visible-count">0</span>)</h2>
+      </div>
+
+      <div class="filters-bar">
+        <label class="field">
+          <span>Status</span>
+          <select id="filter-status">
+            <option value="all" selected>All</option>
+            <option value="active">Active</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Category</span>
+          <select id="filter-category">
+            <option value="all">All Categories</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Subcategory</span>
+          <select id="filter-subcategory">
+            <option value="all">All Subcategories</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Sort by</span>
+          <select id="sort-by">
+            <option value="nextChargeDate">Next charge date</option>
+            <option value="costDesc">Cost (high to low)</option>
+            <option value="costAsc">Cost (low to high)</option>
+            <option value="name">Name (A–Z)</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="sub-list" class="sub-list"></div>
+    </section>
+
+    <!-- Historical & Amortized Monthly Spending -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2>Monthly Spending Range</h2>
+          <p class="subtitle">Amortized monthly cost (<code>cost ÷ N months</code>) across overlapping months, including cancelled items</p>
+        </div>
+        <div class="range-toggle" role="group" aria-label="Quick month presets">
+          <button type="button" class="range-btn" data-months="1">1M</button>
+          <button type="button" class="range-btn" data-months="3">3M</button>
+          <button type="button" class="range-btn" data-months="6">6M</button>
+          <button type="button" class="range-btn active" data-months="12">12M</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 1rem;">
+        <label class="field">
+          <span>From (Month / Year)</span>
+          <input id="range-start-month" type="month" />
+        </label>
+
+        <label class="field">
+          <span>To (Month / Year)</span>
+          <input id="range-end-month" type="month" />
+        </label>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Avg / Month (<span id="kpi-month-count">12</span> mo)</div>
+          <div id="kpi-avg-monthly" class="kpi-value">$0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Total Across Selected Months</div>
+          <div id="kpi-range-total" class="kpi-value">$0.00</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Active Subscriptions Now</div>
+          <div id="kpi-active-count" class="kpi-value">0</div>
+        </div>
+      </div>
+
+      <div id="category-legend" class="legend-list"></div>
+
+      <div class="analytics-grid">
+        <div class="chart-panel">
+          <h3>Category Mix &amp; Monthly Avg by Item</h3>
+          <div id="donut-chart-area" class="donut-wrap"></div>
+          <div id="category-breakdown" class="bar-list"></div>
+        </div>
+
+        <div class="chart-panel">
+          <h3>Spend by Month in Selected Range</h3>
+          <div id="monthly-trend" class="trend-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Backup Guide -->
+    <section class="card">
+      <h2>Where Your Data Lives &amp; How to Back Up</h2>
+      <ul class="guide-list">
+        <li><strong>Where it is stored:</strong> Saved locally in this browser's <code>localStorage</code> under <code>personal_subscriptions_v1</code>. Nothing is sent to an external server.</li>
+        <li><strong>Exporting a backup:</strong> Click <strong>Export Backup</strong> to download a <code>subscriptions-backup-YYYY-MM-DD.json</code> file.</li>
+        <li><strong>Restoring or moving devices:</strong> Click <strong>Import Backup</strong> and pick a saved <code>.json</code> file.</li>
+        <li><strong>Tip:</strong> Clearing browser site data wipes <code>localStorage</code>, so export a backup periodically.</li>
+      </ul>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
